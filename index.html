@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <title>Fotbalová Časomíra - Čas vpravo</title>
+    <style>
+        :root {
+            --bg-home: #1b89e3;
+            --bg-away: #e74c3c;
+            --board-height: 85px;
+        }
+
+        body {
+            font-family: "Arial Black", sans-serif;
+            background-color: transparent;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #scoreboard-wrapper { 
+            width: 100%; 
+            max-width: 1100px; 
+            margin-bottom: 70px; 
+            transition: transform 0.6s ease, opacity 0.5s;
+        }
+        
+        .hidden-ui { transform: translateY(-200px); opacity: 0; }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            height: var(--board-height);
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            border-radius: 6px;
+            width: fit-content;
+            margin: 0 auto;
+            overflow: visible;
+        }
+
+        .box { display: flex; align-items: center; justify-content: center; text-align: center; }
+        
+        .team { 
+            width: 250px; 
+            color: white; 
+            font-size: 36px;
+            text-transform: uppercase;
+        }
+
+        #box-home { background-color: var(--bg-home); border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        #box-away { background-color: var(--bg-away); }
+        
+        .score { 
+            width: 85px; 
+            font-size: 55px; 
+            background: #fff; 
+            color: #000;
+            font-weight: 900; 
+            border-left: 1px solid #eee; 
+            border-right: 1px solid #eee; 
+        }
+        
+        /* Kontejner pro čas na pravé straně */
+        .center-display { 
+            width: 220px; 
+            background: #fff; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .timer-box { 
+            width: 100%; 
+            font-size: 50px; 
+            color: #000;
+            font-weight: 900; 
+            height: 100%; 
+        }
+        
+        .added-time-display { 
+            position: absolute; 
+            top: 100%; 
+            width: 100%; 
+            background: #fff; 
+            color: #000; 
+            font-size: 28px; 
+            font-weight: bold; 
+            display: none; 
+            justify-content: center;
+            padding: 5px 0;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            border: 2px solid #eee;
+            border-top: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* ADMIN PANEL */
+        .admin-panel {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 10px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 950px;
+            color: white;
+            margin-top: 20px;
+        }
+        .admin-group { background: #252525; padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
+        h3 { margin: 0; font-size: 11px; color: #888; text-transform: uppercase; }
+        input { background: #333; border: 1px solid #444; color: white; padding: 8px; border-radius: 4px; text-align: center; }
+        button { cursor: pointer; padding: 10px; border: none; border-radius: 4px; font-weight: bold; }
+        .btn-blue { background: #1b89e3; color: white; }
+        .btn-start { background: #2ecc71; color: white; }
+        .btn-stop { background: #e74c3c; color: white; }
+        .period-selector { display: flex; gap: 4px; }
+        .period-selector button { flex: 1; background: #444; color: white; font-size: 12px; }
+        .period-selector button.active { background: #1b89e3; }
+    </style>
+</head>
+<body>
+
+    <div id="scoreboard-wrapper">
+        <div class="scoreboard">
+            <div class="box team" id="box-home">
+                <span id="name-home-display">DOMÁCÍ</span>
+            </div>
+            
+            <div class="box score" id="disp-score-home">0</div>
+            
+            <div class="box score" id="disp-score-away">0</div>
+            
+            <div class="box team" id="box-away">
+                <span id="name-away-display">HOSTÉ</span>
+            </div>
+
+            <div class="box center-display">
+                <div class="box timer-box" id="disp-time">0:00</div>
+                <div class="added-time-display" id="added-time-box">0:00 (+0)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <div class="admin-group">
+            <h3>Zápas</h3>
+            <button class="btn-blue" onclick="toggleVisibility()">SKRÝT / ZOBRAZIT</button>
+            <div class="period-selector">
+                <button id="p1-btn" class="active" onclick="setPeriod(1)">1. POL</button>
+                <button id="p2-btn" onclick="setPeriod(2)">2. POL</button>
+                <button id="ot-btn" onclick="setPeriod('OT')">PRODL.</button>
+            </div>
+            <button id="mainBtn" class="btn-start" onclick="toggleTimer()">START / STOP</button>
+            
+            <div style="display:flex; gap:5px; align-items:center">
+                <input type="number" id="in-min" value="0" style="width:45%" placeholder="Min">
+                <input type="number" id="in-sec" value="0" style="width:45%" placeholder="Sec">
+            </div>
+            <button class="btn-blue" onclick="setManualTime()" style="font-size:10px">NASTAVIT ČAS</button>
+
+            <div style="display:flex; gap:5px; align-items:center; margin-top:5px">
+                <span style="font-size:10px">NASTAVENÍ (+):</span>
+                <input type="number" id="in-added-val" value="0" style="width:50px" oninput="updateDisplay()">
+            </div>
+        </div>
+
+        <div class="admin-group">
+            <h3>Domácí</h3>
+            <input type="text" id="in-name-home" value="DOMÁCÍ" oninput="updateSettings()">
+            <input type="text" id="in-hex-home" value="#1b89e3" oninput="updateSettings()">
+            <button class="btn-blue" onclick="changeScore('home', 1)">GÓL +</button>
+            <button class="btn-stop" onclick="changeScore('home', -1)">GÓL -</button>
+        </div>
+
+        <div class="admin-group">
+            <h3>Hosté</h3>
+            <input type="text" id="in-name-away" value="HOSTÉ" oninput="updateSettings()">
+            <input type="text" id="in-hex-away" value="#e74c3c" oninput="updateSettings()">
+            <button class="btn-blue" onclick="changeScore('away', 1)">GÓL +</button>
+            <button class="btn-stop" onclick="changeScore('away', -1)">GÓL -</button>
+        </div>
+    </div>
+
+    <script>
+        let timeMs = 0;
+        let isRunning = false;
+        let lastTs = 0;
+        let scoreHome = 0, scoreAway = 0;
+        let period = 1; 
+
+        // Limity pro poločasy
+        const LIMITS = {
+            1: 10 * 60 * 1000,
+            2: 20 * 60 * 1000,
+            'OT': 25 * 60 * 1000
+        };
+
+        function updateSettings() {
+            document.getElementById('name-home-display').innerText = document.getElementById('in-name-home').value;
+            document.getElementById('name-away-display').innerText = document.getElementById('in-name-away').value;
+            document.documentElement.style.setProperty('--bg-home', document.getElementById('in-hex-home').value);
+            document.documentElement.style.setProperty('--bg-away', document.getElementById('in-hex-away').value);
+        }
+
+        function setPeriod(p) {
+            period = p;
+            if(p === 1) timeMs = 0;
+            if(p === 2) timeMs = 10 * 60 * 1000;
+            if(p === 'OT') timeMs = 20 * 60 * 1000;
+            
+            document.querySelectorAll('.period-selector button').forEach(b => b.classList.remove('active'));
+            if(p===1) document.getElementById('p1-btn').classList.add('active');
+            if(p===2) document.getElementById('p2-btn').classList.add('active');
+            if(p==='OT') document.getElementById('ot-btn').classList.add('active');
+            
+            updateDisplay();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('mainBtn');
+            if (!isRunning) {
+                isRunning = true; 
+                lastTs = performance.now();
+                requestAnimationFrame(tick);
+                btn.innerText = "STOP"; btn.className = "btn-stop";
+            } else {
+                isRunning = false; 
+                btn.innerText = "START"; btn.className = "btn-start";
+            }
+        }
+
+        function tick(ts) {
+            if (!isRunning) return;
+            let delta = ts - lastTs;
+            lastTs = ts;
+            timeMs += delta;
+            updateDisplay();
+            requestAnimationFrame(tick);
+        }
+
+        function formatTime(ms) {
+            let totalSecs = Math.floor(ms / 1000);
+            let m = Math.floor(totalSecs / 60);
+            let s = totalSecs % 60;
+            return `${m}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            const limit = LIMITS[period];
+            const timeBox = document.getElementById('disp-time');
+            const addedBox = document.getElementById('added-time-box');
+            const addedInputVal = document.getElementById('in-added-val').value;
+
+            if (timeMs <= limit) {
+                timeBox.innerText = formatTime(timeMs);
+                addedBox.style.display = 'none';
+            } else {
+                timeBox.innerText = formatTime(limit);
+                addedBox.style.display = 'flex';
+                let extraMs = timeMs - limit;
+                addedBox.innerText = `${formatTime(extraMs)} (+${addedInputVal})`;
+            }
+
+            document.getElementById('disp-score-home').innerText = scoreHome;
+            document.getElementById('disp-score-away').innerText = scoreAway;
+        }
+
+        function setManualTime() {
+            const m = parseInt(document.getElementById('in-min').value) || 0;
+            const s = parseInt(document.getElementById('in-sec').value) || 0;
+            timeMs = (m * 60 + s) * 1000;
+            updateDisplay();
+        }
+
+        function changeScore(t, v) {
+            if(t==='home') scoreHome = Math.max(0, scoreHome + v);
+            else scoreAway = Math.max(0, scoreAway + v);
+            updateDisplay();
+        }
+
+        function toggleVisibility() {
+            document.getElementById('scoreboard-wrapper').classList.toggle('hidden-ui');
+        }
+
+        updateSettings();
+        updateDisplay();
+    </script>
+</body>
+</html>
